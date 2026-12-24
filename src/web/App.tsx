@@ -27,7 +27,7 @@ function Tabs({ ids, value, onChange, label, children, className = '' }: { ids: 
       <div role="tablist" aria-label={label} onKeyDown={move}>
         {ids.map((id) => <button key={id} ref={(el) => { refs.current[id] = el; }} role="tab" id={`tab-${id}`} aria-selected={id === value} aria-controls={`panel-${id}`} tabIndex={id === value ? 0 : -1} onClick={() => onChange(id)}>{LABELS[id]}</button>)}
       </div>
-      <div role="tabpanel" id={`panel-${value}`} aria-labelledby={`tab-${value}`} className={`panel panel-${value}`} key={value}>{children}</div>
+      <div role="tabpanel" tabIndex={0} id={`panel-${value}`} aria-labelledby={`tab-${value}`} className={`panel panel-${value}`} key={value}>{children}</div>
     </div>
   );
 }

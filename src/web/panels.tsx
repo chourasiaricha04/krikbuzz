@@ -178,7 +178,7 @@ export function Chat({ m, session, login, retry }: { m: LiveMatch; session: Sess
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const list = useRef<HTMLUListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
   const lastId = m.chat?.at(-1)?.id;
   useEffect(() => { if (atEnd.current && list.current) list.current.scrollTop = list.current.scrollHeight; }, [lastId]);
@@ -192,13 +192,13 @@ export function Chat({ m, session, login, retry }: { m: LiveMatch; session: Sess
   }
   return (
     <div className="chat">
-      <ul ref={list} role="log" aria-label="Fan chat" tabIndex={0} onScroll={(e) => { const t = e.currentTarget; atEnd.current = t.scrollHeight - t.scrollTop - t.clientHeight < 60; }}>
+      <div ref={list} className="messages" role="log" aria-label="Fan chat" tabIndex={0} onScroll={(e) => { const t = e.currentTarget; atEnd.current = t.scrollHeight - t.scrollTop - t.clientHeight < 60; }}><ul>
         {!m.chat && (m.chatError ? <li className="empty"><strong>Chat did not load</strong><p>{m.chatError}</p><button className="quiet" onClick={retry}>Try again</button></li> : <li className="skeleton lines" aria-label="Loading chat" />)}
         {m.chat?.length === 0 && <li className="empty"><strong>No messages yet</strong><p>Start the conversation.</p></li>}
         {m.chat?.map((c) => (
           <li key={c.id} className={c.userId === session?.user.id ? 'mine' : ''}><b>{c.name}</b> <time dateTime={c.ts}>{new Date(c.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time><p>{c.text}</p></li>
         ))}
-      </ul>
+      </ul></div>
       {error && <p className="error" role="alert">{error}</p>}
       {session ? (
         <form onSubmit={send}>
