@@ -2,7 +2,7 @@
 
 A real-time cricket match centre: live scoreboard, ball-by-ball feed, over predictions, leaderboard, fan chat and "Ask the match". A simulator bowls an always-live match with the id `demo`, one ball every 2.5 seconds, forever.
 
-**Live link:** _add yours here_
+**Live link:** https://krikbuzz-live-mfn1.onrender.com
 
 ## Run it
 
