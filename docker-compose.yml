@@ -1,0 +1,23 @@
+# Two instances sharing Postgres and Redis: http://localhost:4001 and http://localhost:4002
+x-app: &app
+  build: .
+  environment: &env
+    JWT_SECRET: local-compose-secret-change-me
+    DATABASE_URL: postgres://krik:krik@db:5432/krik
+    REDIS_URL: redis://redis:6379
+    ADMIN_EMAIL: admin@example.com
+    ADMIN_PASSWORD: change-me-now
+    LLM_PROVIDER: ${LLM_PROVIDER:-groq}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    LLM_MODEL: ${LLM_MODEL:-}
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_started }
+services:
+  app1: { <<: *app, ports: ["4001:4000"] }
+  app2: { <<: *app, ports: ["4002:4000"] }
+  redis: { image: "redis:7-alpine" }
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: krik, POSTGRES_PASSWORD: krik, POSTGRES_DB: krik }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U krik"], interval: 2s, retries: 20 }
