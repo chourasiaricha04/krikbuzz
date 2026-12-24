@@ -51,13 +51,13 @@ export async function startServer(cfg: Config, opts: { rng?: Rng; simulate?: boo
   const auth = createAuth(db, cfg.jwtSecret);
   if (cfg.adminEmail && cfg.adminPassword) await auth.ensureAdmin(cfg.adminEmail, cfg.adminPassword);
   const llm = createLlm(cfg.llm);
-  // A separate client, so commentary hitting a rate limit does not pause Ask or moderation.
+  // Commentary and summaries use their own client, so their limits never pause Ask or moderation.
   const commentaryLlm = createLlm({ ...cfg.llm, model: cfg.llm.commentaryModel });
   const push = await createPush(store);
   const hub = createHub({ store, bus });
   const commentator = createCommentator({ llm: commentaryLlm, store, bus, cfg: cfg.llm, hasViewers: (id) => hub.fans(id) > 0 });
   const simulator = opts.simulate === false ? null
-    : createSimulator({ store, bus, llm, push, commentator, intervalMs: cfg.ballIntervalMs, keepGames: cfg.keepGames, rng: opts.rng });
+    : createSimulator({ store, bus, llm: commentaryLlm, hasAudience: (id) => cfg.llm.commentaryAlways || hub.fans(id) > 0, push, commentator, intervalMs: cfg.ballIntervalMs, keepGames: cfg.keepGames, rng: opts.rng });
 
   const limit = async (key: string, max: number, windowMs: number, message: string) => {
     const wait = await limiter(key, max, windowMs);

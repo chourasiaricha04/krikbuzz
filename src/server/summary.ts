@@ -31,10 +31,10 @@ Reply with JSON only: {"highlights":[{"fact":<number>,"text":"<one lively senten
 Choose the 3 most interesting facts. Reword each one using only what that fact says: same numbers, same names, nothing added.`;
 const Out = z.object({ highlights: z.array(z.object({ fact: z.coerce.number().int(), text: z.string() })) });
 
-export async function summarise(llm: Llm, c: MatchConfig, s: MatchState, innings: number): Promise<Summary> {
+export async function summarise(llm: Llm | null, c: MatchConfig, s: MatchState, innings: number): Promise<Summary> {
   const { headline, facts } = inningsFacts(c, s, innings);
   const squad = c.teams.flatMap((t) => t.players);
-  const out = await llm.json(Out, SYSTEM, { result: headline, facts: facts.map((text, i) => ({ fact: i + 1, text })) }, { timeoutMs: 15000, maxTokens: 900 });
+  const out = llm && await llm.json(Out, SYSTEM, { result: headline, facts: facts.map((text, i) => ({ fact: i + 1, text })) }, { timeoutMs: 15000, maxTokens: 900 });
   const chosen: string[] = [];
   const used = new Set<number>();
   for (const h of out?.highlights ?? []) {

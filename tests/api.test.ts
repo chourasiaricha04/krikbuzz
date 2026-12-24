@@ -1,3 +1,6 @@
+import { createServer } from 'node:http';
+import { z } from 'zod';
+import { createLlm } from '../src/server/llm.ts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { applyBall, buildBall, newGame, type Ball, type Delivery } from '../src/shared/cricket.ts';
 import { client, config, connect, fakeLlm, isConsecutive, start, until } from './helpers.ts';
@@ -171,6 +174,33 @@ describe('predictions, one ball at a time', () => {
 });
 
 describe('with a model', () => {
+  it('moves to the next model when one is over its daily limit, and leaves the first alone', async () => {
+    const seen: string[] = [];
+    const server = createServer((req, res) => {
+      let raw = ''; req.on('data', (d) => (raw += d)).on('end', () => {
+        const { model } = JSON.parse(raw); seen.push(model);
+        if (model === 'a') { res.writeHead(429, { 'retry-after': '600' }).end('{}'); return; }
+        res.end(JSON.stringify({ choices: [{ message: { content: '<think>hm</think>{"n":1}' } }] }));
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, r));
+    const llm = createLlm({ apiKey: 'k', baseUrl: `http://127.0.0.1:${(server.address() as any).port}`, model: 'a, b' });
+    const schema = z.object({ n: z.number() });
+    expect(await llm.json(schema, '', {})).toEqual({ n: 1 });
+    expect(await llm.json(schema, '', {})).toEqual({ n: 1 });
+    expect(seen).toEqual(['a', 'b', 'b']);
+    server.close();
+  });
+  it('spends nothing on AI while nobody is watching, when told to', async () => {
+    let calls = 0;
+    const fake = await fakeLlm(() => { calls++; return undefined; });
+    const app = await start(config({ demoOvers: 1 }, { ...fake.llm, commentaryAlways: false }));
+    await until(async () => (await app.store.summaries('demo')).length === 2);
+    expect(calls).toBe(0);
+    expect((await app.store.summaries('demo'))[0].highlights).toHaveLength(3);
+    await app.close(); fake.close();
+  });
+
   it('every ball ends up with an AI line, with nobody watching, a provider outage and a wrong first draft', async () => {
     let calls = 0;
     const drafted = new Set<number>();

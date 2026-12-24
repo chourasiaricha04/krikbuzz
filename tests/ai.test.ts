@@ -13,7 +13,7 @@ import { fakeLlm } from './helpers.ts';
 const c = seedMatches(5)[0];
 const squad = c.teams.flatMap((t) => t.players);
 const ball = (x: Partial<Delivery>): Ball => buildBall(c, newGame(c, 1), { bowler: 'Gurpreet Gill', runsBat: 0, extras: 0, extraType: null, wicket: null, ...x }, 1, '', true);
-const noLlm = createLlm({ apiKey: null, baseUrl: '', model: '', commentaryGapMs: 0, commentaryAlways: true, commentaryModel: 'x' });
+const noLlm = createLlm({ apiKey: null, baseUrl: '', model: '' });
 
 describe('commentary guardrail', () => {
   const four = ball({ runsBat: 4 });
@@ -70,12 +70,12 @@ describe('Ask the match', () => {
   });
   it('ignores whatever else the model says and only accepts a known query', async () => {
     const lying = await fakeLlm(() => ({ intent: 'top_scorer', answer: 'Raman has 999 runs' }));
-    const llm = createLlm({ ...lying.llm, model: 'x', commentaryGapMs: 0, commentaryAlways: true, commentaryModel: 'x' });
+    const llm = createLlm({ ...lying.llm, model: 'x' });
     const r = answerQuery(await routeQuestion(llm, c, 'top scorer?'), ctx);
     expect(r.answer).not.toContain('999');
     lying.close();
     const broken = await fakeLlm(() => ({ intent: 'drop_tables' }));
-    const llm2 = createLlm({ ...broken.llm, model: 'x', commentaryGapMs: 0, commentaryAlways: true, commentaryModel: 'x' });
+    const llm2 = createLlm({ ...broken.llm, model: 'x' });
     expect((await routeQuestion(llm2, c, 'what is the score')).intent).toBe('score'); // falls back to keywords
     broken.close();
   });
@@ -91,7 +91,7 @@ describe('innings summary', () => {
     let s = newGame(c, 1);
     for (let i = 1; s.innings.length < 2; i++) s = applyBall(c, s, buildBall(c, s, nextDelivery(c, s, rng), i, '', true)).state;
     const fake = await fakeLlm((_s, input) => ({ highlights: [{ fact: 1, text: 'A blistering 123 from the opener!' }, { fact: 3, text: input.facts[2].text.replace('went for', 'leaked') }] }));
-    const out = await summarise(createLlm({ ...fake.llm, model: 'x', commentaryGapMs: 0, commentaryAlways: true, commentaryModel: 'x' }), c, s, 1);
+    const out = await summarise(createLlm({ ...fake.llm, model: 'x' }), c, s, 1);
     fake.close();
     expect(out.highlights).toHaveLength(3);
     expect(out.highlights.join(' ')).not.toContain('123');

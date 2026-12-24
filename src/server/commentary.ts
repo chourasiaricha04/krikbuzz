@@ -91,8 +91,8 @@ export function createCommentator(deps: { llm: Llm; store: Store; bus: Bus; cfg:
     try {
       while (waiting.length && !stopped) {
         const started = Date.now();
-        const batch = waiting.splice(-8);
-        const out = await llm.json(Lines, SYSTEM, { balls: batch.map((x) => ballFacts(x.ball)) }, { timeoutMs: 10_000, maxTokens: 1500 });
+        const batch = waiting.splice(-16);
+        const out = await llm.json(Lines, SYSTEM, { balls: batch.map((x) => ballFacts(x.ball)) }, { timeoutMs: 20_000, maxTokens: 2500 });
         const again: Job[] = [];
         for (const job of batch) {
           const { ball, squad } = job;

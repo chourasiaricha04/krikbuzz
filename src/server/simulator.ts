@@ -13,10 +13,10 @@ import { summarise } from './summary.ts';
  * and carries on from the stored state.
  */
 export function createSimulator(deps: {
-  store: Store; bus: Bus; llm: Llm; push: Push | null; commentator: ReturnType<typeof createCommentator>;
+  store: Store; bus: Bus; llm: Llm; hasAudience: (matchId: string) => boolean; push: Push | null; commentator: ReturnType<typeof createCommentator>;
   intervalMs: number; keepGames: number; rng?: Rng;
 }) {
-  const { store, bus, llm, push, commentator, intervalMs, keepGames, rng = Math.random } = deps;
+  const { store, bus, llm, hasAudience, push, commentator, intervalMs, keepGames, rng = Math.random } = deps;
   const id = randomUUID();
   const timers = new Map<string, NodeJS.Timeout>();
   let stopped = false;
@@ -33,7 +33,7 @@ export function createSimulator(deps: {
         bus.publish({ matchId, msg: { type: 'over', ...effects.overEnded, leaderboard } })));
     }
     if (effects.inningsEnded) {
-      background('summary', summarise(llm, match, state, effects.inningsEnded.innings).then(async (summary) => {
+      background('summary', summarise(hasAudience(matchId) ? llm : null, match, state, effects.inningsEnded.innings).then(async (summary) => {
         await store.saveSummary(matchId, summary);
         bus.publish({ matchId, msg: { type: 'summary', summary } });
       }));
